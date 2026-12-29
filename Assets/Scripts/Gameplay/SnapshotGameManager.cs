@@ -23,6 +23,7 @@ namespace Tp1Fc.Gameplay
         [Header("References")]
         [SerializeField] private EntityPoolManager poolManager;
         [SerializeField] private MonoBehaviour inputSource; // Must implement IGameInput
+        [SerializeField] private ScanDetector scanDetector;
 
         [Header("Pack Settings")]
         [SerializeField] private string packFileName = "sample_pack.json";
@@ -35,6 +36,7 @@ namespace Tp1Fc.Gameplay
         private DecisionOption _selectedOption;
         private readonly List<float> _scenarioScores = new List<float>();
         private float _inspectStartTime;
+        private float _lastScanScore;
 
         private void Awake()
         {
@@ -131,6 +133,11 @@ namespace Tp1Fc.Gameplay
                 scenario.ballPosition.ToVector3(),
                 scenario.activePovHomeIndex);
 
+            if (scanDetector != null)
+            {
+                scanDetector.BeginScan(scenario);
+            }
+
             Debug.Log($"[SnapshotGameManager] Inspecting [{index + 1}/{LoadedPack.scenarios.Count}]: {scenario.title}");
         }
 
@@ -141,6 +148,16 @@ namespace Tp1Fc.Gameplay
 
             _selectedOption = scenario.options[optionIndex];
             _scenarioScores.Add(_selectedOption.decisionScore);
+            if (scanDetector != null)
+            {
+                scanDetector.StopScan();
+                _lastScanScore = scanDetector.ComputeScanScore();
+            }
+            else
+            {
+                _lastScanScore = 100f;
+            }
+
             CurrentPhase = GamePhase.Feedback;
 
             float elapsed = Time.time - _inspectStartTime;
@@ -213,6 +230,7 @@ namespace Tp1Fc.Gameplay
                 GUI.Label(new Rect(28, 48, 436, 140),
                     $"Selected: {_selectedOption.label}\n" +
                     $"Decision Score: {_selectedOption.decisionScore:F0} / 100\n\n" +
+                    $"Scan Score: {_lastScanScore:F0} / 100\n\n" +
                     $"Analysis:\n{_selectedOption.explanation}");
 
                 string btnText = (CurrentIndex + 1 < LoadedPack.scenarios.Count) ? "Next Scenario" : "View Summary";

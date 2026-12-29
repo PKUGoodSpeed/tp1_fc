@@ -16261,6 +16261,7 @@ GameObject:
   - component: {fileID: 2099636642}
   - component: {fileID: 2099636641}
   - component: {fileID: 2099636643}
+  - component: {fileID: 2099636644}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -16282,6 +16283,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Tp1Fc.Gameplay.SnapshotGameManager
   poolManager: {fileID: 1375431540}
   inputSource: {fileID: 2099636643}
+  scanDetector: {fileID: 2099636644}
   packFileName: sample_pack.json
 --- !u!4 &2099636642
 Transform:
@@ -16313,6 +16315,24 @@ MonoBehaviour:
   mouseSensitivity: 0.18
   allowLeftDrag: 1
   allowRightDrag: 1
+--- !u!114 &2099636644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2099636640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87611f93a2c542d3b9f03ee1faf8db81, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Tp1Fc.Gameplay.ScanDetector
+  povCamera: {fileID: 2131628079}
+  poolManager: {fileID: 1375431540}
+  halfAngleDeg: 30
+  minDwellSeconds: 0.15
+  minImportanceThreshold: 0.05
+  targetHeightOffset: 1.2
 --- !u!1 &2103665441
 GameObject:
   m_ObjectHideFlags: 0
