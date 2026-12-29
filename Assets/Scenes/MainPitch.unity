@@ -16284,7 +16284,7 @@ MonoBehaviour:
   poolManager: {fileID: 1375431540}
   inputSource: {fileID: 2099636643}
   scanDetector: {fileID: 2099636644}
-  packFileName: sample_pack.json
+  packFileName: mvp_pack_12.json
 --- !u!4 &2099636642
 Transform:
   m_ObjectHideFlags: 0
