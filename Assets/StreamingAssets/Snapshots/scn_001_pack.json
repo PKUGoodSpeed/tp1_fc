@@ -1,0 +1,67 @@
+{
+  "title": "MVP Pack",
+  "scenarios": [
+    {
+      "id": "scn_001",
+      "title": "Central Receive Under Pressure",
+      "context": "Check both shoulders before receiving and pick the best progression option.",
+      "difficulty": 1,
+      "activePovHomeIndex": 0,
+      "ballPosition": {
+        "x": 29.4,
+        "y": 0.11,
+        "z": -9.6
+      },
+      "homePlayers": [
+        {
+          "slotIndex": 0,
+          "position": {
+            "x": 7.2,
+            "y": 0,
+            "z": -10.9
+          },
+          "facingYaw": 90,
+          "scanImportance": 0
+        },
+        {
+          "slotIndex": 7,
+          "position": {
+            "x": 26.1,
+            "y": 0,
+            "z": -11.7
+          },
+          "facingYaw": 75,
+          "scanImportance": 1
+        }
+      ],
+      "awayPlayers": [
+        {
+          "slotIndex": 5,
+          "position": {
+            "x": 32.1,
+            "y": 0,
+            "z": -7.2
+          },
+          "facingYaw": -90,
+          "scanImportance": 1
+        }
+      ],
+      "options": [
+        {
+          "label": "Open body right & pass to #7",
+          "touchFoot": "Right",
+          "riskLevel": "Low",
+          "decisionScore": 92,
+          "explanation": "Breaks the central press cleanly into the half-space."
+        },
+        {
+          "label": "Force vertical pass centrally",
+          "touchFoot": "Right",
+          "riskLevel": "High",
+          "decisionScore": 55,
+          "explanation": "High turnover risk against tight marking."
+        }
+      ]
+    }
+  ]
+}

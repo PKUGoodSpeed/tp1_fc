@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>T+1 FC — 2D Snapshot Calibrator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --home: #3b82f6;
+      --away: #f97316;
+      --ball: #ffffff;
+      --accent: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .canvas-pane {
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      cursor: crosshair;
+      background: #14532d;
+      border-radius: 4px;
+    }
+    .side-pane {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h2, h3 { margin: 0 0 6px 0; font-size: 14px; color: #e2e8f0; }
+    .card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+    input, select, textarea {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 12px;
+      width: 100%;
+    }
+    textarea { resize: vertical; min-height: 44px; font-family: inherit; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #475569; }
+    button.primary { background: var(--accent); border-color: #059669; color: #022c22; font-weight: 600; }
+    button.home { background: var(--home); border-color: #2563eb; }
+    button.away { background: var(--away); border-color: #ea580c; }
+    .option-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #1e293b;
+    }
+    .json-out {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      min-height: 150px;
+      white-space: pre;
+    }
+    .hint { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="canvas-pane">
+    <div class="toolbar">
+      <strong>T+1 FC Calibrator</strong>
+      <input type="file" id="bgInput" accept="image/*" style="width:auto;" />
+      <label style="flex-direction:row;align-items:center;gap:4px;">
+        BG Alpha
+        <input type="range" id="bgAlpha" min="0" max="1" step="0.05" value="0.45" style="width:80px;" />
+      </label>
+      <button class="home" id="addHomeBtn">+ Home</button>
+      <button class="away" id="addAwayBtn">+ Away</button>
+      <button id="deleteEntityBtn">Delete Selected</button>
+      <span class="hint">Drag dots to move | Pitch: 105m x 68m</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="pitch" width="1050" height="680"></canvas>
+    </div>
+  </div>
+
+  <div class="side-pane">
+    <div class="card">
+      <h3>Scenario Metadata</h3>
+      <div class="row">
+        <label>Pack Title <input id="packTitle" value="MVP Pack" /></label>
+        <label>Scenario ID <input id="scnId" value="scn_001" /></label>
+      </div>
+      <label>Title <input id="scnTitle" value="Central Receive Under Pressure" /></label>
+      <label>Context <textarea id="scnContext">Check both shoulders before receiving and pick the best progression option.</textarea></label>
+      <div class="row">
+        <label>Difficulty <input type="number" id="scnDiff" step="0.1" min="0.5" max="3.0" value="1.0" /></label>
+        <label>POV Home Slot <input type="number" id="povIdx" min="0" max="10" value="0" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Selected Entity</h3>
+      <div id="entityEmpty" class="hint">Click a player or ball on the pitch to edit.</div>
+      <div id="entityEditor" style="display:none;flex-direction:column;gap:6px;">
+        <div class="row">
+          <label>Type <input id="entType" disabled /></label>
+          <label>Slot Index <input type="number" id="entSlot" min="0" max="10" /></label>
+        </div>
+        <div class="row">
+          <label>X (-52.5..52.5) <input type="number" id="entX" step="0.1" /></label>
+          <label>Z (-34..34) <input type="number" id="entZ" step="0.1" /></label>
+        </div>
+        <div class="row">
+          <label>Facing Yaw (deg) <input type="number" id="entYaw" step="1" /></label>
+          <label>Scan Importance (0..1) <input type="number" id="entImp" step="0.05" min="0" max="1" /></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Decision Options</h3>
+        <button id="addOptBtn">+ Option</button>
+      </div>
+      <div id="optionsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Export JSON</h3>
+      <div class="row">
+        <button class="primary" id="copyJsonBtn">Copy Scenario JSON</button>
+        <button id="dlPackBtn">Download Pack JSON</button>
+      </div>
+      <textarea id="jsonPreview" class="json-out" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    // Standard 105m x 68m pitch mapping: 10px = 1m
+    const PITCH_W = 105;
+    const PITCH_H = 68;
+    const SCALE = 10;
+
+    const canvas = document.getElementById("pitch");
+    const ctx = canvas.getContext("2d");
+
+    let bgImage = null;
+    let bgAlpha = 0.45;
+    let dragging = null;
+    let selected = null;
+
+    const state = {
+      ball: { type: "ball", x: 0, z: 0 },
+      home: [
+        { type: "home", slotIndex: 0, x: -4, z: 0, facingYaw: 90, scanImportance: 0.0 },
+        { type: "home", slotIndex: 7, x: 10, z: 16, facingYaw: 75, scanImportance: 1.0 }
+      ],
+      away: [
+        { type: "away", slotIndex: 5, x: -1, z: -2, facingYaw: -90, scanImportance: 1.0 }
+      ],
+      options: [
+        {
+          label: "Open body right & pass to #7",
+          touchFoot: "Right",
+          riskLevel: "Low",
+          decisionScore: 92,
+          explanation: "Breaks the central press cleanly into the half-space."
+        },
+        {
+          label: "Force vertical pass centrally",
+          touchFoot: "Right",
+          riskLevel: "High",
+          decisionScore: 55,
+          explanation: "High turnover risk against tight marking."
+        }
+      ]
+    };
+
+    function worldToPx(x, z) {
+      return {
+        px: (x + PITCH_W / 2) * SCALE,
+        py: (PITCH_H / 2 - z) * SCALE
+      };
+    }
+
+    function pxToWorld(px, py) {
+      return {
+        x: Number(((px / SCALE) - PITCH_W / 2).toFixed(2)),
+        z: Number((PITCH_H / 2 - (py / SCALE)).toFixed(2))
+      };
+    }
+
+    function drawPitchLines() {
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+      // Halfway line
+      ctx.beginPath();
+      ctx.moveTo(canvas.width / 2, 10);
+      ctx.lineTo(canvas.width / 2, canvas.height - 10);
+      ctx.stroke();
+      // Center circle (r = 9.15m)
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, canvas.height / 2, 9.15 * SCALE, 0, Math.PI * 2);
+      ctx.stroke();
+      // Penalty boxes (16.5m x 40.32m)
+      const boxW = 16.5 * SCALE;
+      const boxH = 40.32 * SCALE;
+      const boxY = (canvas.height - boxH) / 2;
+      ctx.strokeRect(10, boxY, boxW, boxH);
+      ctx.strokeRect(canvas.width - 10 - boxW, boxY, boxW, boxH);
+    }
+
+    function drawEntity(ent, color, radius) {
+      const { px, py } = worldToPx(ent.x, ent.z);
+      const isSel = selected === ent;
+
+      if (ent.type !== "ball") {
+        // Draw facing arrow (0 deg = +Z / up, 90 deg = +X / right)
+        const rad = (ent.facingYaw || 0) * Math.PI / 180;
+        const dx = Math.sin(rad) * 20;
+        const dy = -Math.cos(rad) * 20;
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + dx, py + dy);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = isSel ? 3.5 : 1.5;
+      ctx.strokeStyle = isSel ? "#facc15" : "#0f172a";
+      ctx.stroke();
+
+      if (ent.type !== "ball") {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(ent.slotIndex), px, py);
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#14532d";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (bgImage) {
+        ctx.save();
+        ctx.globalAlpha = bgAlpha;
+        ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      }
+
+      drawPitchLines();
+      state.home.forEach(p => drawEntity(p, "#3b82f6", 12));
+      state.away.forEach(p => drawEntity(p, "#f97316", 12));
+      drawEntity(state.ball, "#ffffff", 7);
+
+      updateJsonPreview();
+    }
+
+    function allEntities() {
+      return [state.ball, ...state.home, ...state.away];
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        px: (e.clientX - rect.left) * (canvas.width / rect.width),
+        py: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener("mousedown", (e) => {
+      const { px, py } = getCanvasCoords(e);
+      let hit = null;
+      for (const ent of allEntities().reverse()) {
+        const p = worldToPx(ent.x, ent.z);
+        const dist = Math.hypot(px - p.px, py - p.py);
+        if (dist <= (ent.type === "ball" ? 12 : 16)) {
+          hit = ent;
+          break;
+        }
+      }
+      selected = hit;
+      dragging = hit;
+      syncEntityEditor();
+      render();
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const { px, py } = getCanvasCoords(e);
+      const w = pxToWorld(px, py);
+      dragging.x = Math.max(-PITCH_W / 2, Math.min(PITCH_W / 2, w.x));
+      dragging.z = Math.max(-PITCH_H / 2, Math.min(PITCH_H / 2, w.z));
+      syncEntityEditor();
+      render();
+    });
+
+    window.addEventListener("mouseup", () => { dragging = null; });
+
+    function syncEntityEditor() {
+      const empty = document.getElementById("entityEmpty");
+      const editor = document.getElementById("entityEditor");
+      if (!selected) {
+        empty.style.display = "block";
+        editor.style.display = "none";
+        return;
+      }
+      empty.style.display = "none";
+      editor.style.display = "flex";
+      document.getElementById("entType").value = selected.type;
+      document.getElementById("entX").value = selected.x;
+      document.getElementById("entZ").value = selected.z;
+      document.getElementById("entSlot").value = selected.slotIndex ?? 0;
+      document.getElementById("entSlot").disabled = selected.type === "ball";
+      document.getElementById("entYaw").value = selected.facingYaw ?? 0;
+      document.getElementById("entYaw").disabled = selected.type === "ball";
+      document.getElementById("entImp").value = selected.scanImportance ?? 0;
+      document.getElementById("entImp").disabled = selected.type === "ball";
+    }
+
+    ["entSlot", "entX", "entZ", "entYaw", "entImp"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        if (!selected) return;
+        selected.x = Number(document.getElementById("entX").value) || 0;
+        selected.z = Number(document.getElementById("entZ").value) || 0;
+        if (selected.type !== "ball") {
+          selected.slotIndex = Math.max(0, Math.min(10, Number(document.getElementById("entSlot").value) || 0));
+          selected.facingYaw = Number(document.getElementById("entYaw").value) || 0;
+          selected.scanImportance = Math.max(0, Math.min(1, Number(document.getElementById("entImp").value) || 0));
+        }
+        render();
+      });
+    });
+
+    document.getElementById("bgInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { bgImage = img; render(); };
+      img.src = URL.createObjectURL(file);
+    });
+
+    document.getElementById("bgAlpha").addEventListener("input", (e) => {
+      bgAlpha = Number(e.target.value);
+      render();
+    });
+
+    document.getElementById("addHomeBtn").addEventListener("click", () => {
+      const ent = { type: "home", slotIndex: state.home.length % 11, x: 0, z: 5, facingYaw: 90, scanImportance: 0.7 };
+      state.home.push(ent);
+      selected = ent;
+      syncEntityEditor();
+      render();
+    });
+
+    document.getElementById("addAwayBtn").addEventListener("click", () => {
+      const ent = { type: "away", slotIndex: state.away.length % 11, x: 5, z: -5, facingYaw: -90, scanImportance: 0.8 };
+      state.away.push(ent);
+      selected = ent;
+      syncEntityEditor();
+      render();
+    });
+
+    document.getElementById("deleteEntityBtn").addEventListener("click", () => {
+      if (!selected || selected.type === "ball") return;
+      state.home = state.home.filter(e => e !== selected);
+      state.away = state.away.filter(e => e !== selected);
+      selected = null;
+      syncEntityEditor();
+      render();
+    });
+
+    function renderOptions() {
+      const wrap = document.getElementById("optionsList");
+      wrap.innerHTML = "";
+      state.options.forEach((opt, idx) => {
+        const div = document.createElement("div");
+        div.className = "option-item";
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="hint">Option ${idx + 1}</span>
+            <button data-del="${idx}" style="padding:2px 6px;">x</button>
+          </div>
+          <input data-k="label" data-i="${idx}" value="${opt.label}" placeholder="Label" />
+          <div class="row">
+            <select data-k="touchFoot" data-i="${idx}">
+              <option ${opt.touchFoot === "Right" ? "selected" : ""}>Right</option>
+              <option ${opt.touchFoot === "Left" ? "selected" : ""}>Left</option>
+              <option ${opt.touchFoot === "Either" ? "selected" : ""}>Either</option>
+            </select>
+            <select data-k="riskLevel" data-i="${idx}">
+              <option ${opt.riskLevel === "Low" ? "selected" : ""}>Low</option>
+              <option ${opt.riskLevel === "Medium" ? "selected" : ""}>Medium</option>
+              <option ${opt.riskLevel === "High" ? "selected" : ""}>High</option>
+            </select>
+          </div>
+          <input type="number" data-k="decisionScore" data-i="${idx}" value="${opt.decisionScore}" min="0" max="100" />
+          <textarea data-k="explanation" data-i="${idx}" placeholder="Tactical explanation">${opt.explanation}</textarea>
+        `;
+        wrap.appendChild(div);
+      });
+
+      wrap.querySelectorAll("input, select, textarea").forEach(el => {
+        el.addEventListener("input", () => {
+          const i = Number(el.dataset.i);
+          const k = el.dataset.k;
+          state.options[i][k] = k === "decisionScore" ? Number(el.value) || 0 : el.value;
+          updateJsonPreview();
+        });
+      });
+      wrap.querySelectorAll("button[data-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.options.splice(Number(btn.dataset.del), 1);
+          renderOptions();
+          updateJsonPreview();
+        });
+      });
+    }
+
+    document.getElementById("addOptBtn").addEventListener("click", () => {
+      state.options.push({ label: "New option", touchFoot: "Right", riskLevel: "Medium", decisionScore: 70, explanation: "" });
+      renderOptions();
+      updateJsonPreview();
+    });
+
+    function buildScenarioObject() {
+      return {
+        id: document.getElementById("scnId").value.trim(),
+        title: document.getElementById("scnTitle").value.trim(),
+        context: document.getElementById("scnContext").value.trim(),
+        difficulty: Number(document.getElementById("scnDiff").value) || 1.0,
+        activePovHomeIndex: Number(document.getElementById("povIdx").value) || 0,
+        ballPosition: { x: state.ball.x, y: 0.11, z: state.ball.z },
+        homePlayers: state.home.map(p => ({
+          slotIndex: p.slotIndex,
+          position: { x: p.x, y: 0, z: p.z },
+          facingYaw: p.facingYaw,
+          scanImportance: p.scanImportance
+        })),
+        awayPlayers: state.away.map(p => ({
+          slotIndex: p.slotIndex,
+          position: { x: p.x, y: 0, z: p.z },
+          facingYaw: p.facingYaw,
+          scanImportance: p.scanImportance
+        })),
+        options: state.options
+      };
+    }
+
+    function updateJsonPreview() {
+      const json = JSON.stringify(buildScenarioObject(), null, 2);
+      document.getElementById("jsonPreview").value = json;
+    }
+
+    ["packTitle", "scnId", "scnTitle", "scnContext", "scnDiff", "povIdx"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateJsonPreview);
+    });
+
+    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("jsonPreview").value);
+      console.log("[Calibrator] Copied scenario JSON to clipboard.");
+    });
+
+    document.getElementById("dlPackBtn").addEventListener("click", () => {
+      const pack = {
+        title: document.getElementById("packTitle").value.trim(),
+        scenarios: [buildScenarioObject()]
+      };
+      const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${document.getElementById("scnId").value.trim() || "snapshot"}_pack.json`;
+      a.click();
+    });
+
+    renderOptions();
+    render();
+  </script>
+</body>
+</html>
