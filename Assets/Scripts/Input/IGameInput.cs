@@ -30,5 +30,10 @@ namespace Tp1Fc.InputSystem
         /// Enables or disables look/input handling (e.g. disabled on summary screens).
         /// </summary>
         bool InputEnabled { get; set; }
+
+        /// <summary>
+        /// Returns true if the player pressed the continue/confirm key this frame (e.g. Enter or Space).
+        /// </summary>
+        bool IsConfirmPressed();
     }
 }

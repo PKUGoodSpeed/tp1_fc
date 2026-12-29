@@ -49,5 +49,14 @@ namespace Tp1Fc.InputSystem
             return Keyboard.current.tabKey.wasPressedThisFrame ||
                    Keyboard.current.vKey.wasPressedThisFrame;
         }
+
+        public bool IsConfirmPressed()
+        {
+            if (Keyboard.current == null) return false;
+
+            return Keyboard.current.enterKey.wasPressedThisFrame ||
+                   Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
+                   Keyboard.current.spaceKey.wasPressedThisFrame;
+        }
     }
 }
