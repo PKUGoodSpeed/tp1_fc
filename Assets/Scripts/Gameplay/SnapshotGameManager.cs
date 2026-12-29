@@ -37,6 +37,9 @@ namespace Tp1Fc.Gameplay
         private readonly List<float> _scenarioScores = new List<float>();
         private float _inspectStartTime;
         private float _lastScanScore;
+        private readonly List<ScenarioScoreBreakdown> _breakdowns = new List<ScenarioScoreBreakdown>();
+        private ScenarioScoreBreakdown _lastBreakdown;
+        private RadarSummary _radarSummary;
 
         private void Awake()
         {
@@ -109,6 +112,7 @@ namespace Tp1Fc.Gameplay
         {
             CurrentIndex = 0;
             _scenarioScores.Clear();
+            _breakdowns.Clear();
             LoadScenario(CurrentIndex);
         }
 
@@ -158,9 +162,18 @@ namespace Tp1Fc.Gameplay
                 _lastScanScore = 100f;
             }
 
+            float elapsed = Time.time - _inspectStartTime;
+            float difficulty = scenario.difficulty > 0f ? scenario.difficulty : 1f;
+            _lastBreakdown = ScoreAggregator.EvaluateScenario(
+                scenario.id,
+                difficulty,
+                _lastScanScore,
+                _selectedOption.decisionScore,
+                elapsed);
+            _breakdowns.Add(_lastBreakdown);
+
             CurrentPhase = GamePhase.Feedback;
 
-            float elapsed = Time.time - _inspectStartTime;
             Debug.Log($"[SnapshotGameManager] Feedback: '{_selectedOption.label}' | Score: {_selectedOption.decisionScore:F0} | Time: {elapsed:F2}s");
         }
 
@@ -173,6 +186,8 @@ namespace Tp1Fc.Gameplay
             else
             {
                 CurrentPhase = GamePhase.Summary;
+                _radarSummary = ScoreAggregator.AggregateSession(_breakdowns);
+                Debug.Log($"[SnapshotGameManager] Radar Summary | Scan: {_radarSummary.scanScore:F1} | Decision: {_radarSummary.decisionScore:F1} | Tempo: {_radarSummary.tempoScore:F1} | Overall: {_radarSummary.overallScore:F1}");
                 if (_input != null) _input.InputEnabled = false;
                 Debug.Log($"[SnapshotGameManager] Summary reached. Average decision score: {GetAverageScore():F1}");
             }
@@ -227,26 +242,33 @@ namespace Tp1Fc.Gameplay
             }
             else if (CurrentPhase == GamePhase.Feedback && _selectedOption != null)
             {
-                GUI.Label(new Rect(28, 48, 436, 140),
+                string penaltyNote = _lastBreakdown.blindPassPenaltyApplied ? " (Blind-Pass Penalty)" : "";
+                string feedbackText =
                     $"Selected: {_selectedOption.label}\n" +
-                    $"Decision Score: {_selectedOption.decisionScore:F0} / 100\n\n" +
-                    $"Scan Score: {_lastScanScore:F0} / 100\n\n" +
-                    $"Analysis:\n{_selectedOption.explanation}");
+                    $"Total Score: {_lastBreakdown.totalScore:F1} / 100\n" +
+                    $"Scan (30%): {_lastBreakdown.scanScore:F0} | Decision (55%): {_lastBreakdown.decisionScore:F0}{penaltyNote} | Tempo (15%): {_lastBreakdown.tempoScore:F0} ({_lastBreakdown.responseSeconds:F2}s)\n\n" +
+                    $"Analysis:\n{_selectedOption.explanation}";
+
+                GUI.Label(new Rect(28, 48, 436, 155), feedbackText);
 
                 string btnText = (CurrentIndex + 1 < LoadedPack.scenarios.Count) ? "Next Scenario" : "View Summary";
-                if (GUI.Button(new Rect(28, 210, 180, 36), btnText))
+                if (GUI.Button(new Rect(28, 214, 180, 36), btnText))
                 {
                     NextScenario();
                 }
             }
             else if (CurrentPhase == GamePhase.Summary)
             {
-                GUI.Label(new Rect(28, 52, 436, 120),
-                    $"Pack Complete!\n" +
-                    $"Scenarios Played: {_scenarioScores.Count}\n" +
-                    $"Average Decision Score: {GetAverageScore():F1} / 100");
+                string summaryText =
+                    $"Pack Complete! ({_radarSummary.scenarioCount} scenarios)\n\n" +
+                    $"Normalized Overall IQ: {_radarSummary.overallScore:F1} / 100\n" +
+                    $"- Scan Radar: {_radarSummary.scanScore:F1}\n" +
+                    $"- Decision Radar: {_radarSummary.decisionScore:F1}\n" +
+                    $"- Tempo Radar: {_radarSummary.tempoScore:F1}";
 
-                if (GUI.Button(new Rect(28, 190, 180, 36), "Restart Pack"))
+                GUI.Label(new Rect(28, 52, 436, 130), summaryText);
+
+                if (GUI.Button(new Rect(28, 200, 180, 36), "Restart Pack"))
                 {
                     StartPack();
                 }
