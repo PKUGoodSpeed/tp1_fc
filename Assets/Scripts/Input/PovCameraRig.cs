@@ -63,10 +63,28 @@ namespace Tp1Fc.InputSystem
                 }
             }
 
+            if (_input is PCGameInput pcInput)
+            {
+                float snapYaw = pcInput.GetSnapYawDelta();
+                if (Mathf.Abs(snapYaw) > 0.01f)
+                {
+                    AddYawOffset(snapYaw);
+                }
+            }
+
             int option = _input.GetSelectedOptionIndex();
             if (option >= 0)
             {
                 Debug.Log($"[M1-05 Input Test] Selected Option Index: {option} (Key {option + 1})");
+            }
+        }
+
+        public void AddYawOffset(float deltaDegrees)
+        {
+            _yaw += deltaDegrees;
+            if (poolManager != null && poolManager.PovCameraRoot != null && transform.parent == poolManager.PovCameraRoot)
+            {
+                transform.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
             }
         }
 

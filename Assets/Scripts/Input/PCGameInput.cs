@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 namespace Tp1Fc.InputSystem
 {
     /// <summary>
-    /// PC input implementation: hold left/right mouse button and drag to look around
-    /// (shoulder check), press 1-4 to select an option, Tab/V to toggle camera view.
+    /// PC input implementation: drag mouse or hold Q/E/Left/Right to shoulder-check,
+    /// press Z/C for quick +/-45 deg glances, 1-4 to select an option, Tab/V to toggle view.
     /// </summary>
     public class PCGameInput : MonoBehaviour, IGameInput
     {
@@ -14,20 +14,51 @@ namespace Tp1Fc.InputSystem
         [SerializeField] private bool allowLeftDrag = true;
         [SerializeField] private bool allowRightDrag = true;
 
+        [Header("Keyboard Shoulder Check")]
+        [SerializeField] private float keyLookSpeedDegPerSec = 140f;
+        [SerializeField] private float snapGlanceAngle = 45f;
+
         public bool InputEnabled { get; set; } = true;
 
         public Vector2 GetLookDelta()
         {
-            if (!InputEnabled || Mouse.current == null) return Vector2.zero;
+            if (!InputEnabled) return Vector2.zero;
 
-            bool isDragging =
-                (allowLeftDrag && Mouse.current.leftButton.isPressed) ||
-                (allowRightDrag && Mouse.current.rightButton.isPressed);
+            Vector2 delta = Vector2.zero;
 
-            if (!isDragging) return Vector2.zero;
+            if (Mouse.current != null)
+            {
+                bool isDragging =
+                    (allowLeftDrag && Mouse.current.leftButton.isPressed) ||
+                    (allowRightDrag && Mouse.current.rightButton.isPressed);
 
-            Vector2 delta = Mouse.current.delta.ReadValue();
-            return delta * mouseSensitivity;
+                if (isDragging)
+                {
+                    delta += Mouse.current.delta.ReadValue() * mouseSensitivity;
+                }
+            }
+
+            if (Keyboard.current != null)
+            {
+                float keyDir = 0f;
+                if (Keyboard.current.qKey.isPressed || Keyboard.current.leftArrowKey.isPressed) keyDir -= 1f;
+                if (Keyboard.current.eKey.isPressed || Keyboard.current.rightArrowKey.isPressed) keyDir += 1f;
+
+                if (Mathf.Abs(keyDir) > 0.01f)
+                {
+                    delta.x += keyDir * keyLookSpeedDegPerSec * Time.deltaTime;
+                }
+            }
+
+            return delta;
+        }
+
+        public float GetSnapYawDelta()
+        {
+            if (!InputEnabled || Keyboard.current == null) return 0f;
+            if (Keyboard.current.zKey.wasPressedThisFrame) return -snapGlanceAngle;
+            if (Keyboard.current.cKey.wasPressedThisFrame) return snapGlanceAngle;
+            return 0f;
         }
 
         public int GetSelectedOptionIndex()
