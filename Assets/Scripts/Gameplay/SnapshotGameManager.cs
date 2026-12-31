@@ -28,9 +28,13 @@ namespace Tp1Fc.Gameplay
         [Header("Pack Settings")]
         [SerializeField] private string packFileName = "sample_pack.json";
 
+        [SerializeField] private bool showLegacyOnGui = false;
+
         public GamePhase CurrentPhase { get; private set; } = GamePhase.Inspecting;
         public SnapshotPack LoadedPack { get; private set; }
         public int CurrentIndex { get; private set; }
+        public ScenarioScoreBreakdown LastBreakdown => _lastBreakdown;
+        public RadarSummary RadarSummary => _radarSummary;
 
         private IGameInput _input;
         private DecisionOption _selectedOption;
@@ -222,6 +226,7 @@ namespace Tp1Fc.Gameplay
 
         private void OnGUI()
         {
+            if (!showLegacyOnGui) return;
             if (LoadedPack == null || LoadedPack.scenarios.Count == 0) return;
 
             GUI.Box(new Rect(16, 16, 460, 260), $"T+1 FC — {LoadedPack.title} ({CurrentPhase})");

@@ -88,6 +88,13 @@ namespace Tp1Fc.InputSystem
             }
         }
 
+        public void SetOverviewMode(bool overview)
+        {
+            _isOverview = overview;
+            if (_isOverview) SnapToOverview();
+            else SnapToPov();
+        }
+
         private void SnapToPov()
         {
             if (poolManager == null || poolManager.PovCameraRoot == null) return;
