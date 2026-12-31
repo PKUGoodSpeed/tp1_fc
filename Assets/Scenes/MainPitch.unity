@@ -16262,6 +16262,7 @@ GameObject:
   - component: {fileID: 2099636641}
   - component: {fileID: 2099636643}
   - component: {fileID: 2099636644}
+  - component: {fileID: 2099636645}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -16285,6 +16286,7 @@ MonoBehaviour:
   inputSource: {fileID: 2099636643}
   scanDetector: {fileID: 2099636644}
   packFileName: mvp_pack_12.json
+  showLegacyOnGui: 0
 --- !u!4 &2099636642
 Transform:
   m_ObjectHideFlags: 0
@@ -16315,6 +16317,8 @@ MonoBehaviour:
   mouseSensitivity: 0.18
   allowLeftDrag: 1
   allowRightDrag: 1
+  keyLookSpeedDegPerSec: 140
+  snapGlanceAngle: 45
 --- !u!114 &2099636644
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16333,6 +16337,20 @@ MonoBehaviour:
   minDwellSeconds: 0.15
   minImportanceThreshold: 0.05
   targetHeightOffset: 1.2
+--- !u!114 &2099636645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2099636640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32c575997221f13d39213bf5abf727ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Tp1Fc.UI.MinimalHudController
+  gameManager: {fileID: 0}
+  cameraRig: {fileID: 0}
 --- !u!1 &2103665441
 GameObject:
   m_ObjectHideFlags: 0
@@ -16637,6 +16655,8 @@ MonoBehaviour:
   mouseSensitivity: 0.18
   allowLeftDrag: 1
   allowRightDrag: 1
+  keyLookSpeedDegPerSec: 140
+  snapGlanceAngle: 45
 --- !u!114 &2131628083
 MonoBehaviour:
   m_ObjectHideFlags: 0
